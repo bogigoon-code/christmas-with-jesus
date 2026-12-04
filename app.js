@@ -10,6 +10,9 @@ const stop = byId("stop");
 const result = byId("result");
 const count = byId("count");
 const upload = byId("upload");
+const stage = byId("stage");
+const pose = byId("pose");
+const pointers = new Map();
 const status = byId("status");
 const assetStatus = byId("asset-status");
 const width = view.width;
@@ -39,12 +42,14 @@ function updateControls() {
   start.textContent = phase === "starting" ? "카메라 연결 중…" : "전면 카메라 켜기";
   shoot.hidden = !live;
   shoot.disabled = phase !== "live" || !cameraReady() || !overlay;
-  shoot.textContent = phase === "countdown" ? "촬영 대기 중…" : "한 컷 찍기";
   stop.hidden = !live;
   stop.disabled = phase === "encoding";
   stop.textContent = phase === "countdown" ? "카운트다운 취소" : "카메라 끄기";
   byId("timer").disabled = locked;
   byId("adjustments").disabled = locked;
+  pose.disabled = locked || !overlay || phase === "starting";
+  if (locked || phase === "starting") endPose();
+  if (locked) byId("settings").open = false;
   byId("stage-hint").hidden = phase !== "idle" && phase !== "starting";
   byId("view-label").textContent = live ? "실시간 합성" : "구도 미리보기";
 }
@@ -55,6 +60,60 @@ function drawLayer(image, x, y, w, h, flipped) {
   if (flipped) ctx.scale(-1, 1);
   ctx.drawImage(image, 0, 0, w, h);
   ctx.restore();
+}
+
+function endPose() {
+  for (const id of pointers.keys()) {
+    if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+  }
+  pointers.clear();
+  stage.classList.remove("adjusting");
+  pose.setAttribute("aria-pressed", "false");
+}
+
+pose.addEventListener("click", () => {
+  if (stage.classList.contains("adjusting")) {
+    endPose();
+    updateControls();
+    return;
+  }
+  byId("settings").open = false;
+  stage.classList.add("adjusting");
+  pose.setAttribute("aria-pressed", "true");
+  byId("view-label").textContent = "끌어서 이동 · 두 손가락으로 확대/축소";
+});
+
+function moveOverlayControl(id, value) {
+  const input = byId(id);
+  input.value = Math.max(Number(input.min), Math.min(Number(input.max), value));
+  byId(id + "-value").value = Math.round(Number(input.value)) + "%";
+}
+
+stage.addEventListener("pointerdown", (event) => {
+  if (!stage.classList.contains("adjusting") || pointers.size >= 2 || event.button !== 0) return;
+  pointers.set(event.pointerId, event);
+  stage.setPointerCapture(event.pointerId);
+});
+
+stage.addEventListener("pointermove", (event) => {
+  const previous = pointers.get(event.pointerId);
+  if (!previous) return;
+  const bounds = stage.getBoundingClientRect();
+  const other = [...pointers.values()].find((point) => point.pointerId !== event.pointerId);
+  if (other) {
+    const distance = (point) => Math.hypot(point.clientX - other.clientX, point.clientY - other.clientY);
+    const before = distance(previous);
+    if (before > 0) moveOverlayControl("size", Number(byId("size").value) * distance(event) / before);
+  }
+  const factor = other ? 50 : 100;
+  moveOverlayControl("x", Number(byId("x").value) + factor * (event.clientX - previous.clientX) / bounds.width);
+  moveOverlayControl("y", Number(byId("y").value) + factor * (event.clientY - previous.clientY) / bounds.height);
+  pointers.set(event.pointerId, event);
+  if (!frame) render();
+});
+
+for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  stage.addEventListener(eventName, (event) => pointers.delete(event.pointerId));
 }
 
 function render() {
@@ -106,6 +165,7 @@ function tick(now) {
 }
 
 function stopCamera(message) {
+  endPose();
   cameraVersion++;
   cancelAnimationFrame(frame);
   frame = 0;

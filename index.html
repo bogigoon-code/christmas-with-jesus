@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6efe3">
+  <meta name="theme-color" content="#141916">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./app.js?v=2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./app.js?v=3" defer></script>
   <title>Christmas with Jesus | 프뉴마 포토부스</title>
 </head>
 <body>
   <main class="shell">
     <header class="masthead">
       <span class="star" aria-hidden="true">✦</span>
-      <div><p class="event">2026 프뉴마 대학청년국 성탄절</p><h1>Christmas with Jesus</h1></div>
+      <h1>Christmas with Jesus</h1>
     </header>
     <div class="booth">
       <section class="studio" aria-label="촬영 화면">
@@ -29,29 +29,37 @@
       </section>
       <aside class="panel" aria-label="촬영 설정">
         <div id="controls">
-          <h2>촬영 설정</h2>
-          <fieldset class="timer" id="timer">
-            <legend>카운트다운</legend>
-            <label><input type="radio" name="seconds" value="3" checked><span>3초</span></label>
-            <label><input type="radio" name="seconds" value="5"><span>5초</span></label>
-          </fieldset>
-          <fieldset id="adjustments">
+          <div class="quick">
+            <button id="pose" class="tool" type="button" aria-pressed="false">구도 조정</button>
+            <fieldset class="timer" id="timer" aria-label="카운트다운">
+              <label><input type="radio" name="seconds" value="3" checked><span>3초</span></label>
+              <label><input type="radio" name="seconds" value="5"><span>5초</span></label>
+            </fieldset>
+          </div>
+          <div class="shutter-area">
+            <button id="start" class="primary" type="button">전면 카메라 켜기</button>
+            <button id="shoot" class="shutter" type="button" aria-label="한 컷 찍기" hidden><span aria-hidden="true"></span></button>
+          </div>
+          <div class="utilities">
+            <button id="stop" class="subtle" type="button" hidden>카메라 끄기</button>
+            <details id="settings">
+            <summary>설정</summary>
+            <fieldset id="adjustments">
             <legend>예수님 이미지</legend>
             <label class="range" for="size">크기 <output id="size-value" for="size">88%</output></label>
-            <input type="range" id="size" min="20" max="150" value="88">
+            <input type="range" id="size" step="0.1" min="20" max="150" value="88">
             <label class="range" for="x">좌우 위치 <output id="x-value" for="x">32%</output></label>
-            <input type="range" id="x" min="-25" max="125" value="32">
+            <input type="range" id="x" step="0.1" min="-25" max="125" value="32">
             <label class="range" for="y">상하 위치 <output id="y-value" for="y">56%</output></label>
-            <input type="range" id="y" min="-25" max="125" value="56">
+            <input type="range" id="y" step="0.1" min="-25" max="125" value="56">
             <label class="toggle"><input type="checkbox" id="overlay-flip"> 예수님 좌우반전</label>
             <label class="toggle"><input type="checkbox" id="camera-flip" checked> 카메라 좌우반전</label>
             <label for="upload" class="file-label">투명 PNG 교체</label>
             <input id="upload" type="file" accept="image/png,.png">
             <p id="asset-status" class="asset-status" role="status">기본 이미지를 불러오는 중입니다.</p>
-          </fieldset>
-          <button id="start" class="primary" type="button">전면 카메라 켜기</button>
-          <button id="shoot" class="primary" type="button" hidden>한 컷 찍기</button>
-          <button id="stop" class="subtle" type="button" hidden>카메라 끄기</button>
+            </fieldset>
+            </details>
+          </div>
         </div>
         <div id="review" hidden>
           <h2>사진 확인</h2>
@@ -60,10 +68,10 @@
           <a id="download" class="subtle" download>파일 앱에 다운로드</a>
           <button id="retake" class="secondary" type="button">다시 찍기</button>
         </div>
-        <p class="privacy">사진은 이 기기에서 처리됩니다.</p>
       </aside>
     </div>
   </main>
 </body>
 </html>
+
 

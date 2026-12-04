@@ -292,8 +292,7 @@ byId("save").addEventListener("click", async () => {
   } catch (error) {
     if (error.name === "AbortError") return;
   }
-  byId("download").click();
-  status.textContent = "다운로드를 요청했습니다. Safari의 다운로드 목록 또는 파일 앱에서 확인하세요.";
+  byId("save-help").textContent = "촬영한 사진을 길게 눌러 ‘사진에 저장’ 또는 ‘이미지 저장’을 선택하세요. 메뉴가 보이지 않으면 이 페이지를 Safari에서 열어 주세요.";
 });
 byId("retake").addEventListener("click", () => {
   result.hidden = true;

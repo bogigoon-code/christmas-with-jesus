@@ -396,5 +396,6 @@ window.addEventListener("pagehide", () => {
 
 render();
 updateControls();
-setOverlay("./jesus.png", "기본 이미지");
+setOverlay("./jesus-upper-body.png", "기본 이미지");
+
 

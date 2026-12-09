@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>포토부스 만화풍 테스트</title>
+<style>
+:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#10241e;color:#fff5dd}
+[hidden]{display:none!important}
+body{max-width:880px;margin:auto;padding:24px 16px}
+h1{margin:0 0 12px;font-size:clamp(1.5rem,4vw,2.2rem)}
+p{line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:center}
+button,a,input::file-selector-button{font:inherit;border:1px solid #7e957e;border-radius:12px;padding:.65em .85em;background:#254438;color:inherit}
+button[aria-pressed=true],#share{background:#f4c378;color:#201911}
+button:disabled{opacity:.5}
+canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margin:auto;border-radius:14px}
+</style>
+<main>
+<h1>포토부스 만화풍 테스트</h1>
+<p><label for="photo">사진 한 장 선택</label> · 선택한 사진은 이 기기 안에서 처리돼요.</p>
+<input id="photo" type="file" accept="image/*">
+<div class="actions" id="controls" hidden>
+<button id="original" type="button" aria-pressed="false">원본</button>
+<button id="comic" type="button" aria-pressed="true">만화풍</button>
+<button id="share" type="button" disabled>저장 · 공유</button>
+<a id="download" download="christmas-comic-test.jpg" hidden>JPEG 다운로드</a>
+</div>
+<p id="status" role="status"></p>
+<canvas id="preview" aria-label="선택한 사진 미리보기" hidden></canvas>
+</main>
+<script>
+"use strict";
+const id = name => document.getElementById(name);
+const canvas = id("preview");
+const display = canvas.getContext("2d");
+const source = document.createElement("canvas");
+const ctx = source.getContext("2d", {willReadFrequently:true});
+let comic, photo, outputUrl, version = 0, outputVersion = 0;
+function comicEffect(original) {
+  const {width:w,height:h,data} = original;
+  const output = ctx.createImageData(w,h);
+  const rgb = output.data;
+  const gray = new Float32Array(w*h);
+  for(let p=0;p<gray.length;p++) {
+    const i=4*p;
+    gray[p]=.299*data[i]+.587*data[i+1]+.114*data[i+2];
+  }
+  for(let y=0;y<h;y++) {
+    for(let x=0;x<w;x++) {
+      const p=y*w+x, i=4*p;
+      const left=x>0?p-1:p, right=x+1<w?p+1:p;
+      const up=y>0?p-w:p, down=y+1<h?p+w:p;
+      const outline=Math.max(0,Math.min(.42,(Math.hypot(gray[right]-gray[left],gray[down]-gray[up])-26)/115));
+      for(let c=0;c<3;c++) {
+        const smooth=(data[i+c]*4+data[left*4+c]+data[right*4+c]+data[up*4+c]+data[down*4+c])/8;
+        const flat=Math.round(smooth/24)*24;
+        rgb[i+c]=(flat*.69+smooth*.31+(c===0?5:c===2?-3:1))*(1-outline);
+      }
+      rgb[i+3]=255;
+    }
+  }
+  return output;
+}
+function clearExport() {
+  outputVersion++;
+  photo=null;
+  id("share").disabled=true;
+  id("download").hidden=true;
+  id("download").removeAttribute("href");
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl=null;
+}
+function show(filtered) {
+  clearExport();
+  id("original").setAttribute("aria-pressed",String(!filtered));
+  id("comic").setAttribute("aria-pressed",String(filtered));
+  if(filtered) display.putImageData(comic,0,0);
+  else display.drawImage(source,0,0);
+  const epoch=outputVersion;
+  canvas.toBlob(blob=>{
+    if(epoch!==outputVersion || !blob) return;
+    photo=new File([blob],filtered?"christmas-comic-test.jpg":"christmas-original-preview.jpg",{type:"image/jpeg"});
+    outputUrl=URL.createObjectURL(photo);
+    id("download").href=outputUrl;
+    id("download").download=photo.name;
+    id("download").hidden=false;
+    id("share").disabled=false;
+  },"image/jpeg",.94);
+}
+id("photo").addEventListener("change",async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  const epoch=++version;
+  clearExport();
+  id("controls").hidden=true;
+  canvas.hidden=true;
+  id("status").textContent="사진을 변환하는 중…";
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;
+      img.onerror=reject;
+      img.src=url;
+    });
+    if(epoch!==version)return;
+    const scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));
+    canvas.width=source.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=source.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    ctx.fillStyle="#fff";
+    ctx.fillRect(0,0,source.width,source.height);
+    ctx.drawImage(img,0,0,source.width,source.height);
+    comic=comicEffect(ctx.getImageData(0,0,source.width,source.height));
+    id("controls").hidden=false;
+    canvas.hidden=false;
+    id("status").textContent="원본과 만화풍을 비교해 보세요.";
+    show(true);
+  } catch {
+    if(epoch===version)id("status").textContent="사진을 열 수 없습니다. JPEG 또는 PNG를 선택해 주세요.";
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+id("original").onclick=()=>show(false);
+id("comic").onclick=()=>show(true);
+id("share").onclick=async()=>{
+  if(!photo)return;
+  const data={files:[photo]};
+  try {
+    if(navigator.share&&navigator.canShare?.(data)){await navigator.share(data);return;}
+  } catch(error) {
+    if(error.name==="AbortError")return;
+  }
+  id("status").textContent="이 브라우저에서는 공유 메뉴를 열 수 없습니다. JPEG 다운로드를 눌러 주세요.";
+};
+</script>
+</html>
+

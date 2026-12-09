@@ -41,21 +41,43 @@ function comicEffect(original) {
   const {width:w,height:h,data} = original;
   const output = ctx.createImageData(w,h);
   const rgb = output.data;
+  const smooth = new Uint8ClampedArray(data.length);
   const gray = new Float32Array(w*h);
-  for(let p=0;p<gray.length;p++) {
-    const i=4*p;
-    gray[p]=.299*data[i]+.587*data[i+1]+.114*data[i+2];
+  const light = (pixels,i) => .299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2];
+  for(let y=0;y<h;y++) {
+    for(let x=0;x<w;x++) {
+      const p=y*w+x,i=4*p;
+      const neighbors=[
+        4*(y*w+Math.max(0,x-3)),4*(y*w+Math.min(w-1,x+3)),
+        4*(Math.max(0,y-3)*w+x),4*(Math.min(h-1,y+3)*w+x)
+      ];
+      let r=data[i]*2,g=data[i+1]*2,b=data[i+2]*2,total=2;
+      const center=light(data,i);
+      for(const n of neighbors) {
+        const weight=Math.max(0,1-Math.abs(light(data,n)-center)/34);
+        r+=data[n]*weight;
+        g+=data[n+1]*weight;
+        b+=data[n+2]*weight;
+        total+=weight;
+      }
+      smooth[i]=r/total;
+      smooth[i+1]=g/total;
+      smooth[i+2]=b/total;
+      gray[p]=light(smooth,i);
+    }
   }
   for(let y=0;y<h;y++) {
     for(let x=0;x<w;x++) {
       const p=y*w+x, i=4*p;
       const left=x>0?p-1:p, right=x+1<w?p+1:p;
       const up=y>0?p-w:p, down=y+1<h?p+w:p;
-      const outline=Math.max(0,Math.min(.42,(Math.hypot(gray[right]-gray[left],gray[down]-gray[up])-26)/115));
+      const outline=Math.max(0,Math.min(.68,(Math.hypot(gray[right]-gray[left],gray[down]-gray[up])-16)/83));
+      const tone=Math.round(gray[p]/32)*32;
+      const band=(tone-gray[p])*.92;
+      const paper=((x*17+y*31+x*y)%13-6)*.36;
       for(let c=0;c<3;c++) {
-        const smooth=(data[i+c]*4+data[left*4+c]+data[right*4+c]+data[up*4+c]+data[down*4+c])/8;
-        const flat=Math.round(smooth/24)*24;
-        rgb[i+c]=(flat*.69+smooth*.31+(c===0?5:c===2?-3:1))*(1-outline);
+        const wash=smooth[i+c]*.88+gray[p]*.12+band+paper+[10,4,-9][c];
+        rgb[i+c]=wash*(1-outline)+[66,42,30][c]*outline;
       }
       rgb[i+3]=255;
     }

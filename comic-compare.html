@@ -22,7 +22,9 @@ canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margi
 <input id="photo" type="file" accept="image/*">
 <div class="actions" id="controls">
 <button id="original" type="button" disabled aria-pressed="false">원본</button>
-<button id="comic" type="button" disabled aria-pressed="true">만화풍</button>
+<button id="soft" type="button" disabled aria-pressed="false">약하게</button>
+<button id="medium" type="button" disabled aria-pressed="true">중간</button>
+<button id="comic" type="button" disabled aria-pressed="false">강하게</button>
 <button id="share" type="button" disabled>저장 · 공유</button>
 <a id="download" download="christmas-comic-test.jpg" hidden>JPEG 다운로드</a>
 </div>
@@ -36,14 +38,19 @@ const canvas = id("preview");
 const display = canvas.getContext("2d");
 const source = document.createElement("canvas");
 const ctx = source.getContext("2d", {willReadFrequently:true});
-let comic, photo, outputUrl, version = 0, outputVersion = 0;
+const modes = ["original","soft","medium","comic"];
+let variants, photo, outputUrl, version = 0, outputVersion = 0;
 function comicEffect(original) {
   const {width:w,height:h,data} = original;
   const output = ctx.createImageData(w,h);
   const rgb = output.data;
+  const soft = ctx.createImageData(w,h);
+  const medium = ctx.createImageData(w,h);
   const smooth = new Uint8ClampedArray(data.length);
   const gray = new Float32Array(w*h);
+  const rawGray = new Float32Array(w*h);
   const light = (pixels,i) => .299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2];
+  for(let p=0;p<rawGray.length;p++) rawGray[p]=light(data,4*p);
   for(let y=0;y<h;y++) {
     for(let x=0;x<w;x++) {
       const p=y*w+x,i=4*p;
@@ -52,9 +59,9 @@ function comicEffect(original) {
         4*(Math.max(0,y-3)*w+x),4*(Math.min(h-1,y+3)*w+x)
       ];
       let r=data[i]*2,g=data[i+1]*2,b=data[i+2]*2,total=2;
-      const center=light(data,i);
+      const center=rawGray[p];
       for(const n of neighbors) {
-        const weight=Math.max(0,1-Math.abs(light(data,n)-center)/34);
+        const weight=Math.max(0,1-Math.abs(rawGray[n/4]-center)/34);
         r+=data[n]*weight;
         g+=data[n+1]*weight;
         b+=data[n+2]*weight;
@@ -72,17 +79,22 @@ function comicEffect(original) {
       const left=x>0?p-1:p, right=x+1<w?p+1:p;
       const up=y>0?p-w:p, down=y+1<h?p+w:p;
       const outline=Math.max(0,Math.min(.68,(Math.hypot(gray[right]-gray[left],gray[down]-gray[up])-16)/83));
+      const softOutline=Math.max(0,Math.min(.42,(Math.hypot(rawGray[right]-rawGray[left],rawGray[down]-rawGray[up])-26)/115));
       const tone=Math.round(gray[p]/32)*32;
       const band=(tone-gray[p])*.92;
       const paper=((x*17+y*31+x*y)%13-6)*.36;
       for(let c=0;c<3;c++) {
         const wash=smooth[i+c]*.88+gray[p]*.12+band+paper+[10,4,-9][c];
         rgb[i+c]=wash*(1-outline)+[66,42,30][c]*outline;
+        const blur=(data[i+c]*4+data[left*4+c]+data[right*4+c]+data[up*4+c]+data[down*4+c])/8;
+        const flat=Math.round(blur/24)*24;
+        soft.data[i+c]=(flat*.69+blur*.31+(c===0?5:c===2?-3:1))*(1-softOutline);
+        medium.data[i+c]=(soft.data[i+c]+rgb[i+c])/2;
       }
-      rgb[i+3]=255;
+      rgb[i+3]=soft.data[i+3]=medium.data[i+3]=255;
     }
   }
-  return output;
+  return {soft, medium, comic:output};
 }
 function clearExport() {
   outputVersion++;
@@ -93,16 +105,15 @@ function clearExport() {
   if(outputUrl) URL.revokeObjectURL(outputUrl);
   outputUrl=null;
 }
-function show(filtered) {
+function show(mode) {
   clearExport();
-  id("original").setAttribute("aria-pressed",String(!filtered));
-  id("comic").setAttribute("aria-pressed",String(filtered));
-  if(filtered) display.putImageData(comic,0,0);
+  for(const name of modes) id(name).setAttribute("aria-pressed",String(name===mode));
+  if(mode!=="original") display.putImageData(variants[mode],0,0);
   else display.drawImage(source,0,0);
   const epoch=outputVersion;
   canvas.toBlob(blob=>{
     if(epoch!==outputVersion || !blob) return;
-    photo=new File([blob],filtered?"christmas-comic-test.jpg":"christmas-original-preview.jpg",{type:"image/jpeg"});
+    photo=new File([blob],"christmas-photo-"+mode+".jpg",{type:"image/jpeg"});
     outputUrl=URL.createObjectURL(photo);
     id("download").href=outputUrl;
     id("download").download=photo.name;
@@ -115,7 +126,7 @@ id("photo").addEventListener("change",async event=>{
   if(!file)return;
   const epoch=++version;
   clearExport();
-  id("original").disabled=id("comic").disabled=true;
+  for(const mode of modes) id(mode).disabled=true;
   canvas.hidden=true;
   id("status").textContent="사진을 변환하는 중…";
   const url=URL.createObjectURL(file);
@@ -133,19 +144,18 @@ id("photo").addEventListener("change",async event=>{
     ctx.fillStyle="#fff";
     ctx.fillRect(0,0,source.width,source.height);
     ctx.drawImage(img,0,0,source.width,source.height);
-    comic=comicEffect(ctx.getImageData(0,0,source.width,source.height));
-    id("original").disabled=id("comic").disabled=false;
+    variants=comicEffect(ctx.getImageData(0,0,source.width,source.height));
+    for(const mode of modes) id(mode).disabled=false;
     canvas.hidden=false;
-    id("status").textContent="원본과 만화풍을 비교해 보세요.";
-    show(true);
+    id("status").textContent="원본과 세 가지 만화풍 강도를 비교해 보세요.";
+    show("medium");
   } catch {
     if(epoch===version)id("status").textContent="사진을 열 수 없습니다. JPEG 또는 PNG를 선택해 주세요.";
   } finally {
     URL.revokeObjectURL(url);
   }
 });
-id("original").onclick=()=>show(false);
-id("comic").onclick=()=>show(true);
+for(const mode of modes) id(mode).onclick=()=>show(mode);
 id("share").onclick=async()=>{
   if(!photo)return;
   const data={files:[photo]};

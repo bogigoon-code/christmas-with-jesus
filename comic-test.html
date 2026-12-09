@@ -20,13 +20,13 @@ canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margi
 <h1>포토부스 만화풍 테스트</h1>
 <p><label for="photo">사진 한 장 선택</label> · 선택한 사진은 이 기기 안에서 처리돼요.</p>
 <input id="photo" type="file" accept="image/*">
-<div class="actions" id="controls" hidden>
-<button id="original" type="button" aria-pressed="false">원본</button>
-<button id="comic" type="button" aria-pressed="true">만화풍</button>
+<div class="actions" id="controls">
+<button id="original" type="button" disabled aria-pressed="false">원본</button>
+<button id="comic" type="button" disabled aria-pressed="true">만화풍</button>
 <button id="share" type="button" disabled>저장 · 공유</button>
 <a id="download" download="christmas-comic-test.jpg" hidden>JPEG 다운로드</a>
 </div>
-<p id="status" role="status"></p>
+<p id="status" role="status">사진을 고르면 원본과 만화풍을 비교할 수 있어요.</p>
 <canvas id="preview" aria-label="선택한 사진 미리보기" hidden></canvas>
 </main>
 <script>
@@ -93,7 +93,7 @@ id("photo").addEventListener("change",async event=>{
   if(!file)return;
   const epoch=++version;
   clearExport();
-  id("controls").hidden=true;
+  id("original").disabled=id("comic").disabled=true;
   canvas.hidden=true;
   id("status").textContent="사진을 변환하는 중…";
   const url=URL.createObjectURL(file);
@@ -112,7 +112,7 @@ id("photo").addEventListener("change",async event=>{
     ctx.fillRect(0,0,source.width,source.height);
     ctx.drawImage(img,0,0,source.width,source.height);
     comic=comicEffect(ctx.getImageData(0,0,source.width,source.height));
-    id("controls").hidden=false;
+    id("original").disabled=id("comic").disabled=false;
     canvas.hidden=false;
     id("status").textContent="원본과 만화풍을 비교해 보세요.";
     show(true);
@@ -136,4 +136,5 @@ id("share").onclick=async()=>{
 };
 </script>
 </html>
+
 

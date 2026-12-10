@@ -9,6 +9,7 @@ const width = canvas.width;
 const height = canvas.height;
 const poseHeight = 1152;
 const secondsPerPose = 10;
+const soloPoseOffsets = [[40,0],[40,0],[0,0],[40,0],[40,0],[0,0],[0,-50],[40,0]];
 const poses = {
   solo:["반쪽 하트","머리 위 반쪽 하트","사랑의 화살","브이","손바닥 맞대기","기도","안수","꽃받침"],
   group:["양옆 사람과 하트","가슴 앞 손하트","손가락 하트","팔짱","손 흔들기","엄지 척","예수님을 보며 웃기","함께 기도하기"]
@@ -79,10 +80,12 @@ function draw() {
     context.fillRect(0,0,width,height);
   }
   if (!atlas) return;
-  const scale = Number(byId("scale").value) / 100;
-  const anchor = mode === "group" ? width / 2 : 365;
-  const x = anchor * (1-scale) + Number(byId("x").value);
-  const y = height * (1-scale) + Number(byId("y").value);
+  const solo = mode === "solo";
+  const scale = Number(byId("scale").value) / 100 * (solo ? 1.1 : 1);
+  const anchor = solo ? 365 : width / 2;
+  const [offsetX, offsetY] = solo ? soloPoseOffsets[shotIndex] : [0,0];
+  const x = anchor * (1-scale) + offsetX + Number(byId("x").value);
+  const y = height * (1-scale) + offsetY + Number(byId("y").value);
   // Keep the robe below the viewport so moving the overlay up reveals it.
   context.drawImage(atlas,(shotIndex%2)*width,Math.floor(shotIndex/2)*poseHeight,width,poseHeight,
     x,y,width*scale,poseHeight*scale);

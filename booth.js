@@ -8,7 +8,7 @@ const shutter = byId("shutter");
 const width = canvas.width;
 const height = canvas.height;
 const poseHeight = 1152;
-const secondsPerPose = 10;
+const secondsPerPose = 7;
 const soloPoseOffsets = [[40,0],[40,0],[0,0],[40,0],[40,0],[0,0],[0,-50],[40,0]];
 const poses = {
   solo:["반쪽 하트","머리 위 반쪽 하트","사랑의 화살","브이","손바닥 맞대기","기도","안수","꽃받침"],
@@ -176,7 +176,8 @@ async function openCamera(useDemo) {
       return video.play().then(() => camera);
     });
     const [,poseImage,frameImage] = await Promise.all([
-      media,loadImage("./booth-hips-"+style+"-"+mode+".png"),loadImage("./booth-frame-compact.png")
+      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v2" : "")+".png"),
+      loadImage("./booth-frame-compact.png")
     ]);
     if (attempt !== epoch) return;
     if (poseImage.width !== width*2 || poseImage.height !== poseHeight*4 ||

@@ -203,10 +203,19 @@ async function openCamera(useDemo) {
 function beginCountdown() {
   phase = "countdown";
   poseLabel();
+  status("화면 속 포즈를 맞춰 주세요.");
   const seconds = Number(read("seconds"));
   deadline = performance.now() + (demo ? 220 : seconds*1000);
   byId("count").textContent = demo ? "1" : String(seconds);
   byId("count").hidden = false;
+}
+
+function prepareNextPose() {
+  phase = "preparing";
+  poseLabel();
+  byId("count").hidden = true;
+  status("다음 포즈를 준비하세요 · 잠시 뒤 타이머가 시작돼요.");
+  deadline = performance.now() + (demo ? 120 : 3000);
 }
 
 function startSeries() {
@@ -215,7 +224,6 @@ function startSeries() {
   shotIndex = 0;
   byId("adjust").open = false;
   lockCamera(true);
-  status("화면 속 포즈를 맞춰 주세요.");
   beginCountdown();
 }
 
@@ -228,18 +236,22 @@ function tick(now) {
       returnToSetup("카메라 영상이 들어오지 않습니다. 다시 켜 주세요.",true);
       return;
     }
-  } else if (phase === "countdown") {
+  } else if (phase === "preparing" || phase === "countdown") {
     if (!ready()) {
       returnToSetup("촬영 도중 카메라 연결이 끊겼습니다. 다시 시도해 주세요.",true);
       return;
     }
     draw();
-    if (now >= deadline) {
-      capture();
-      return;
+    if (phase === "preparing") {
+      if (now >= deadline) beginCountdown();
+    } else {
+      if (now >= deadline) {
+        capture();
+        return;
+      }
+      const text = String(Math.ceil((deadline-now)/1000));
+      if (byId("count").textContent !== text) byId("count").textContent = text;
     }
-    const text = String(Math.ceil((deadline-now)/1000));
-    if (byId("count").textContent !== text) byId("count").textContent = text;
   } else {
     return;
   }
@@ -270,7 +282,7 @@ async function capture() {
       return;
     }
     shotIndex++;
-    beginCountdown();
+    prepareNextPose();
     animation = requestAnimationFrame(tick);
   } catch {
     if (attempt === epoch) returnToSetup("사진을 만들지 못했습니다. 다시 시도해 주세요.",true);
@@ -385,11 +397,11 @@ byId("share").onclick = async () => {
   status("사진을 길게 눌러 이미지 저장을 선택하거나 JPEG 다운로드를 이용해 주세요.");
 };
 document.addEventListener("visibilitychange",() => {
-  if (document.hidden && (phase === "countdown" || phase === "encoding")) {
+  if (document.hidden && ["preparing","countdown","encoding"].includes(phase)) {
     returnToSetup("촬영 중 화면을 벗어나 연속 촬영을 중단했습니다. 다시 시작해 주세요.",true);
   }
 });
 window.addEventListener("pagehide",() => {
-  if (phase === "live" || phase === "starting" || phase === "countdown" || phase === "encoding") returnToSetup();
+  if (["live","starting","preparing","countdown","encoding"].includes(phase)) returnToSetup();
 });
 

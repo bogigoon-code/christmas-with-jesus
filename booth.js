@@ -178,7 +178,7 @@ async function openCamera(useDemo) {
       return video.play().then(() => camera);
     });
     const [,poseImage,frameImage] = await Promise.all([
-      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v3" : "")+".png"),
+      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v4" : "")+".png"),
       loadImage("./booth-frame-compact.png")
     ]);
     if (attempt !== epoch) return;

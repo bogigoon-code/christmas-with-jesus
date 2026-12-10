@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#112820">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./booth.css">
-<script src="./booth.js?v=4" defer></script>
+<link rel="stylesheet" href="./booth.css?v=5">
+<script src="./booth.js?v=5" defer></script>
 <title>Christmas with Jesus · 성탄 네컷</title>
 </head>
 <body>
@@ -28,10 +28,7 @@
     <video id="video" muted playsinline autoplay aria-hidden="true"></video>
     <canvas id="capture" width="1280" height="720" aria-label="예수님과 실시간 촬영 미리보기"></canvas>
     <p id="pose" class="pill"></p>
-    <fieldset id="timer" aria-label="카운트다운">
-      <label><input type="radio" name="seconds" value="3" checked><span>3초</span></label>
-      <label><input type="radio" name="seconds" value="5"><span>5초</span></label>
-    </fieldset>
+    <p id="timer" aria-label="컷당 타이머">컷당 10초</p>
     <div id="count" hidden aria-hidden="true"></div>
     <button type="button" id="shutter" aria-label="8컷 촬영 시작"></button>
   </div>

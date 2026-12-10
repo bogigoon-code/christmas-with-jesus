@@ -8,6 +8,7 @@ const shutter = byId("shutter");
 const width = canvas.width;
 const height = canvas.height;
 const poseHeight = 1152;
+const secondsPerPose = 10;
 const poses = {
   solo:["반쪽 하트","머리 위 반쪽 하트","사랑의 화살","브이","손바닥 맞대기","기도","안수","꽃받침"],
   group:["양옆 사람과 하트","가슴 앞 손하트","손가락 하트","팔짱","손 흔들기","엄지 척","예수님을 보며 웃기","함께 기도하기"]
@@ -122,7 +123,6 @@ function resetPosition() {
 }
 
 function lockCamera(locked) {
-  byId("timer").disabled = locked;
   byId("adjust").hidden = locked;
   shutter.disabled = locked || !ready();
   shutter.hidden = locked;
@@ -204,18 +204,9 @@ function beginCountdown() {
   phase = "countdown";
   poseLabel();
   status("화면 속 포즈를 맞춰 주세요.");
-  const seconds = Number(read("seconds"));
-  deadline = performance.now() + (demo ? 220 : seconds*1000);
-  byId("count").textContent = demo ? "1" : String(seconds);
+  deadline = performance.now() + (demo ? 220 : secondsPerPose*1000);
+  byId("count").textContent = demo ? "1" : String(secondsPerPose);
   byId("count").hidden = false;
-}
-
-function prepareNextPose() {
-  phase = "preparing";
-  poseLabel();
-  byId("count").hidden = true;
-  status("다음 포즈를 준비하세요 · 잠시 뒤 타이머가 시작돼요.");
-  deadline = performance.now() + (demo ? 120 : 3000);
 }
 
 function startSeries() {
@@ -236,22 +227,18 @@ function tick(now) {
       returnToSetup("카메라 영상이 들어오지 않습니다. 다시 켜 주세요.",true);
       return;
     }
-  } else if (phase === "preparing" || phase === "countdown") {
+  } else if (phase === "countdown") {
     if (!ready()) {
       returnToSetup("촬영 도중 카메라 연결이 끊겼습니다. 다시 시도해 주세요.",true);
       return;
     }
     draw();
-    if (phase === "preparing") {
-      if (now >= deadline) beginCountdown();
-    } else {
-      if (now >= deadline) {
-        capture();
-        return;
-      }
-      const text = String(Math.ceil((deadline-now)/1000));
-      if (byId("count").textContent !== text) byId("count").textContent = text;
+    if (now >= deadline) {
+      capture();
+      return;
     }
+    const text = String(Math.ceil((deadline-now)/1000));
+    if (byId("count").textContent !== text) byId("count").textContent = text;
   } else {
     return;
   }
@@ -282,7 +269,7 @@ async function capture() {
       return;
     }
     shotIndex++;
-    prepareNextPose();
+    beginCountdown();
     animation = requestAnimationFrame(tick);
   } catch {
     if (attempt === epoch) returnToSetup("사진을 만들지 못했습니다. 다시 시도해 주세요.",true);
@@ -397,11 +384,11 @@ byId("share").onclick = async () => {
   status("사진을 길게 눌러 이미지 저장을 선택하거나 JPEG 다운로드를 이용해 주세요.");
 };
 document.addEventListener("visibilitychange",() => {
-  if (document.hidden && ["preparing","countdown","encoding"].includes(phase)) {
+  if (document.hidden && ["countdown","encoding"].includes(phase)) {
     returnToSetup("촬영 중 화면을 벗어나 연속 촬영을 중단했습니다. 다시 시작해 주세요.",true);
   }
 });
 window.addEventListener("pagehide",() => {
-  if (["live","starting","preparing","countdown","encoding"].includes(phase)) returnToSetup();
+  if (["live","starting","countdown","encoding"].includes(phase)) returnToSetup();
 });
 

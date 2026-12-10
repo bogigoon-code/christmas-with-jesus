@@ -11,7 +11,7 @@ const poses = {
   solo:["반쪽 하트","머리 위 반쪽 하트","사랑의 화살","브이","손바닥 맞대기","기도","안수","꽃받침"],
   group:["양옆 사람과 하트","가슴 앞 손하트","손가락 하트","팔짱","손 흔들기","엄지 척","예수님을 보며 웃기","함께 기도하기"]
 };
-const slots = [[48,240],[612,240],[48,568],[612,568]];
+const slots = [[48,192],[612,192],[48,520],[612,520]];
 const pageIds = ["setup","camera","select","result"];
 const shots = [];
 let chosen = [];
@@ -171,11 +171,11 @@ async function openCamera(useDemo) {
       return video.play().then(() => camera);
     });
     const [,poseImage,frameImage] = await Promise.all([
-      media,loadImage("./booth-"+style+"-"+mode+".png"),loadImage("./booth-frame.png")
+      media,loadImage("./booth-"+style+"-"+mode+".png"),loadImage("./booth-frame-compact.png")
     ]);
     if (attempt !== epoch) return;
     if (poseImage.width !== 2560 || poseImage.height !== 2880 ||
-      frameImage.width !== 1200 || frameImage.height !== 1060) {
+      frameImage.width !== 1200 || frameImage.height !== 956) {
       throw new Error("촬영 이미지를 읽을 수 없습니다.");
     }
     atlas = poseImage;
@@ -390,3 +390,4 @@ document.addEventListener("visibilitychange",() => {
 window.addEventListener("pagehide",() => {
   if (phase === "live" || phase === "starting" || phase === "countdown" || phase === "encoding") returnToSetup();
 });
+

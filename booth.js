@@ -9,7 +9,7 @@ const width = canvas.width;
 const height = canvas.height;
 const poseHeight = 1152;
 const secondsPerPose = 7;
-const soloPoseOffsets = [[40,0],[40,0],[0,0],[40,0],[40,0],[0,0],[0,-50],[40,0]];
+const centeredSoloPoses = [0,1,3,4,7];
 const poses = {
   solo:["반쪽 하트","머리 위 반쪽 하트","사랑의 화살","브이","손바닥 맞대기","기도","안수","꽃받침"],
   group:["양옆 사람과 하트","가슴 앞 손하트","손가락 하트","팔짱","손 흔들기","엄지 척","예수님을 보며 웃기","함께 기도하기"]
@@ -20,6 +20,7 @@ const shots = [];
 let chosen = [];
 let phase = "setup";
 let mode = "solo";
+let style = "realistic";
 let demo = false;
 let epoch = 0;
 let stream = null;
@@ -83,7 +84,8 @@ function draw() {
   const solo = mode === "solo";
   const scale = Number(byId("scale").value) / 100 * (solo ? 1.1 : 1);
   const anchor = solo ? 365 : width / 2;
-  const [offsetX, offsetY] = solo ? soloPoseOffsets[shotIndex] : [0,0];
+  const offsetX = solo && centeredSoloPoses.includes(shotIndex) ? (style === "illustrated" ? 20 : 40) : 0;
+  const offsetY = solo && shotIndex === 6 ? -50 : 0;
   const x = anchor * (1-scale) + offsetX + Number(byId("x").value);
   const y = height * (1-scale) + offsetY + Number(byId("y").value);
   // Keep the robe below the viewport so moving the overlay up reveals it.
@@ -156,7 +158,7 @@ async function openCamera(useDemo) {
   const attempt = ++epoch;
   demo = useDemo;
   mode = read("mode");
-  const style = read("style");
+  style = read("style");
   phase = "starting";
   setStarting(true);
   go("camera");
@@ -176,7 +178,7 @@ async function openCamera(useDemo) {
       return video.play().then(() => camera);
     });
     const [,poseImage,frameImage] = await Promise.all([
-      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v2" : "")+".png"),
+      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v3" : "")+".png"),
       loadImage("./booth-frame-compact.png")
     ]);
     if (attempt !== epoch) return;

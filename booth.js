@@ -83,6 +83,10 @@ function draw() {
       context.globalCompositeOperation = "screen";
       context.fillStyle = "#242424";
       context.fillRect(0,0,width,height);
+      // Blend the corrected camera frame with itself for gentle tonal contrast.
+      context.globalCompositeOperation = "soft-light";
+      context.globalAlpha = 0.24;
+      context.drawImage(canvas,0,0);
       context.restore();
     }
   } else {

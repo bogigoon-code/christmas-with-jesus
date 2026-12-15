@@ -192,7 +192,7 @@ async function openCamera(useDemo) {
     });
     const [,poseImage,frameImage] = await Promise.all([
       media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v4" : "")+".png"),
-      loadImage("./booth-frame-compact.png")
+      loadImage("./booth-frame-new-year.png")
     ]);
     if (attempt !== epoch) return;
     if (poseImage.width !== width*2 || poseImage.height !== poseHeight*4 ||

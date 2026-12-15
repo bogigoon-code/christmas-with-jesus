@@ -26,7 +26,6 @@ let demo = false;
 let epoch = 0;
 let stream = null;
 let atlas = null;
-let frame = null;
 let animation = 0;
 let shotIndex = 0;
 let deadline = 0;
@@ -152,7 +151,6 @@ function returnToSetup(message = "", keepPosition = false) {
   releaseCamera();
   clearShots();
   atlas = null;
-  frame = null;
   phase = "setup";
   byId("count").hidden = true;
   byId("adjust").open = false;
@@ -190,17 +188,14 @@ async function openCamera(useDemo) {
       video.srcObject = camera;
       return video.play().then(() => camera);
     });
-    const [,poseImage,frameImage] = await Promise.all([
-      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v4" : "")+".png"),
-      loadImage("./booth-frame-new-year.png")
+    const [,poseImage] = await Promise.all([
+      media,loadImage("./booth-hips-"+style+"-"+mode+(style === "realistic" && mode === "solo" ? "-v4" : "")+".png")
     ]);
     if (attempt !== epoch) return;
-    if (poseImage.width !== width*2 || poseImage.height !== poseHeight*4 ||
-      frameImage.width !== 1200 || frameImage.height !== 956) {
+    if (poseImage.width !== width*2 || poseImage.height !== poseHeight*4) {
       throw new Error("촬영 이미지를 읽을 수 없습니다.");
     }
     atlas = poseImage;
-    frame = frameImage;
     shotIndex = 0;
     phase = "live";
     poseLabel();
@@ -343,8 +338,12 @@ async function finish() {
   byId("finish").disabled = true;
   status("선택한 네 장을 성탄 프레임에 담는 중…");
   try {
-    const images = await Promise.all(chosen.map(index => loadImage(shots[index].url)));
+    const [frame,...images] = await Promise.all([
+      loadImage("./booth-frame-"+read("frame")+".png"),
+      ...chosen.map(index => loadImage(shots[index].url))
+    ]);
     if (epoch !== attempt) return;
+    if (frame.width !== 1200 || frame.height !== 956) throw new Error("잘못된 프레임 크기");
     const collage = document.createElement("canvas");
     collage.width = frame.width;
     collage.height = frame.height;

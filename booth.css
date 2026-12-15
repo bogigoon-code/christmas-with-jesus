@@ -17,6 +17,11 @@ label{cursor:pointer}
 #setup fieldset input,#camera-tone input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 #setup fieldset span,#camera-tone span{display:grid;place-items:center;min-height:44px;padding:0 15px;border:1px solid #789081;border-radius:24px}
 #camera-tone{display:flex;gap:4px}
+#frame-choice{text-align:center;margin-top:14px}
+#frame-choice legend{margin-inline:auto}
+#frame-choice label{position:relative;display:inline-grid}
+#frame-choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+#frame-choice span{display:grid;place-items:center;min-height:44px;padding:0 15px;border:1px solid #789081;border-radius:24px}
 input:checked+span,.primary{background:#f4c378;color:#231b11;border-color:#f4c378}
 input:focus-visible+span,:focus-visible{outline:2px solid #ffc67e;outline-offset:3px}
 button,a,summary{min-height:44px;border:1px solid #789081;border-radius:22px;padding:8px 13px;background:#254437;color:inherit;font:inherit;font-size:.9rem;font-weight:650;cursor:pointer}

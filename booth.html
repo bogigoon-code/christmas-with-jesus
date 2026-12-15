@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#112820">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./booth.css?v=7">
-<script src="./booth.js?v=13" defer></script>
+<link rel="stylesheet" href="./booth.css?v=8">
+<script src="./booth.js?v=14" defer></script>
 <title>Christmas with Jesus · 성탄 네컷</title>
 </head>
 <body>
@@ -52,6 +52,11 @@
   <h2>사진 4장 고르기</h2>
   <p id="selection" aria-live="polite">선택한 순서대로 네컷에 들어갑니다.</p>
   <div id="gallery"></div>
+  <fieldset id="frame-choice">
+    <legend>프레임 색상</legend>
+    <label><input type="radio" name="frame" value="green" checked><span>그린</span></label>
+    <label><input type="radio" name="frame" value="red"><span>레드 · 눈송이</span></label>
+  </fieldset>
   <div class="row">
     <button id="finish" type="button" class="primary" disabled>네컷 만들기</button>
     <button id="repeat" type="button">다시 찍기</button>

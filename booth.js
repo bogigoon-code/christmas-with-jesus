@@ -386,6 +386,7 @@ byId("edit-selection").onclick = () => {
   clearResult();
   phase = "select";
   go("select");
+  updateSelection();
   status("");
 };
 byId("share").onclick = async () => {

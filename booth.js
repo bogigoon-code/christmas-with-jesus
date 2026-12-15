@@ -5,6 +5,7 @@ const canvas = byId("capture");
 const context = canvas.getContext("2d", {alpha:false});
 const video = byId("video");
 const shutter = byId("shutter");
+const brighten = byId("bright");
 const width = canvas.width;
 const height = canvas.height;
 const poseHeight = 1152;
@@ -76,6 +77,14 @@ function draw() {
     }
     context.drawImage(video,(width-w)/2,(height-h)/2,w,h);
     context.restore();
+    if (brighten.checked) {
+      // Screen blending lifts darker tones more than highlights.
+      context.save();
+      context.globalCompositeOperation = "screen";
+      context.fillStyle = "#242424";
+      context.fillRect(0,0,width,height);
+      context.restore();
+    }
   } else {
     context.fillStyle = ["#b49f86","#a7b0a0","#a5aabd","#c9b7a1"][shotIndex % 4];
     context.fillRect(0,0,width,height);

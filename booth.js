@@ -31,6 +31,7 @@ let shotIndex = 0;
 let deadline = 0;
 let resultFile = null;
 let resultUrl = "";
+let printUrl = "";
 let cameraFrameWait = 0;
 
 function status(message) {
@@ -120,8 +121,11 @@ function releaseCamera() {
 function clearResult() {
   byId("result-image").removeAttribute("src");
   byId("download").removeAttribute("href");
+  byId("print-download").removeAttribute("href");
   if (resultUrl) URL.revokeObjectURL(resultUrl);
+  if (printUrl) URL.revokeObjectURL(printUrl);
   resultUrl = "";
+  printUrl = "";
   resultFile = null;
 }
 
@@ -331,6 +335,22 @@ function buildGallery() {
   updateSelection();
 }
 
+function printCollage(collage) {
+  // Landscape postcard (148 × 100 mm) at approximately 300 pixels per inch.
+  const print = document.createElement("canvas");
+  print.width = 1748;
+  print.height = 1181;
+  const ctx = print.getContext("2d",{alpha:false});
+  ctx.imageSmoothingQuality = "high";
+  const imageWidth = collage.width * print.height / collage.height;
+  const side = (print.width-imageWidth)/2;
+  // Continue the frame colors across the side margins without stretching the photos.
+  ctx.drawImage(collage,0,0,1,collage.height,0,0,Math.ceil(side),print.height);
+  ctx.drawImage(collage,collage.width-1,0,1,collage.height,Math.floor(side+imageWidth),0,Math.ceil(side),print.height);
+  ctx.drawImage(collage,side,0,imageWidth,print.height);
+  return print;
+}
+
 async function finish() {
   if (phase !== "select" || chosen.length !== 4) return;
   phase = "composing";
@@ -350,7 +370,7 @@ async function finish() {
     const ctx = collage.getContext("2d",{alpha:false});
     for (const [i,[x,y]] of slots.entries()) ctx.drawImage(images[i],x,y,540,304);
     ctx.drawImage(frame,0,0);
-    const blob = await jpeg(collage,.95);
+    const [blob,printBlob] = await Promise.all([jpeg(collage,.95),jpeg(printCollage(collage),.95)]);
     if (epoch !== attempt) return;
     clearResult();
     resultFile = new File([blob],"christmas-with-jesus-"+Date.now()+".jpg",{type:"image/jpeg"});
@@ -358,6 +378,8 @@ async function finish() {
     byId("result-image").src = resultUrl;
     byId("download").href = resultUrl;
     byId("download").download = resultFile.name;
+    printUrl = URL.createObjectURL(printBlob);
+    byId("print-download").href = printUrl;
     phase = "result";
     go("result");
     status("네컷을 저장하거나 공유해 주세요.");
